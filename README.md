@@ -53,8 +53,8 @@ CLI-инструмент визуализации графа зависимос�
 Визуализация графа из тестового файла:
 
 ```sh
-PYTHONPATH=src python3 -m depgraph --package A \
-  --repo tests/testdata/branch.txt --test-mode on
+set PYTHONPATH=src
+python -m depgraph --package A --repo tests/testdata/branch.txt --test-mode on
 ```
 
 Вывод содержит порядок обхода, обратные зависимости и Mermaid-описание:
@@ -78,19 +78,19 @@ graph TD
 Циклический граф:
 
 ```sh
-PYTHONPATH=src python3 -m depgraph --package A \
-  --repo tests/testdata/cycle.txt --test-mode on
+set PYTHONPATH=src
+python -m depgraph --package A --repo tests/testdata/cycle.txt --test-mode on
 ```
 
 Линейная цепочка:
 
 ```sh
-PYTHONPATH=src python3 -m depgraph --package A \
-  --repo tests/testdata/chain.txt --test-mode on
+set PYTHONPATH=src
+python -m depgraph --package A --repo tests/testdata/chain.txt --test-mode on
 ```
 
 ## Запуск тестов
 
 ```sh
-./run.sh
+python -c "import sys; sys.path.insert(0, 'src'); import unittest; unittest.main(module=None, defaultTest='tests', argv=['python', '-v'])"
 ```
