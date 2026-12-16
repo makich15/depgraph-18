@@ -88,3 +88,36 @@ python -m unittest discover -s tests -v
 ├── src/depgraph/
 └── tests/
 ```
+
+## Этап 2. Получение прямых зависимостей NuGet
+
+На втором этапе приложение получает манифест `.nuspec` выбранной версии
+пакета через NuGet V3. Используется только стандартная библиотека Python:
+`urllib`, `json` и `xml.etree.ElementTree`. Менеджеры пакетов и сторонние
+Python-библиотеки для извлечения зависимостей не используются.
+
+В реальном режиме версия обязательна. Пример для Newtonsoft.Json:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m depgraph --package Newtonsoft.Json --repo https://api.nuget.org/v3/index.json --test-mode false --version 13.0.3 --max-depth 3 --filter Test
+```
+
+Приложение загружает service index NuGet V3, находит ресурс
+`PackageBaseAddress/3.0.0`, скачивает манифест выбранной версии и выводит
+прямые зависимости. Для зависимостей, сгруппированных по целевым платформам,
+выводится имя `targetFramework` каждой группы. Поэтому зависимости разных
+групп могут присутствовать в общем выводе одновременно.
+
+Сетевые запросы выполняются стандартным HTTP-клиентом Python с тайм-аутом.
+Ошибки HTTP, недоступность источника, неверный JSON и некорректный XML
+преобразуются в понятные сообщения CLI.
+
+Тесты этапа 2 не обращаются к сети: ответы NuGet эмулируются в модульных
+тестах, поэтому набор тестов воспроизводим и не зависит от доступности
+nuget.org.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -v
+```
