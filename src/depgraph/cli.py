@@ -18,6 +18,11 @@ from depgraph.graph import (
     format_reverse_graph,
     load_test_graph,
 )
+from depgraph.visualization import (
+    VisualizationError,
+    format_mermaid,
+    save_mermaid,
+)
 from depgraph.nuget import NuGetClient, NuGetError
 
 
@@ -36,6 +41,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--reverse", action="store_true",
         help="show packages that depend on the selected package",
+    )
+    parser.add_argument(
+        "--mermaid-output",
+        default="",
+        help="optional path for saving the Mermaid diagram",
     )
     return parser
 
@@ -60,6 +70,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(error))
     formatter = format_reverse_graph if args.reverse else format_graph
     print(formatter(graph))
+    diagram = format_mermaid(graph)
+    print("\nMermaid diagram:")
+    print(diagram)
+    if args.mermaid_output:
+        try:
+            save_mermaid(graph, args.mermaid_output)
+        except VisualizationError as error:
+            parser.error(str(error))
+        print(f"Mermaid saved: {args.mermaid_output}")
     return 0
 
 
