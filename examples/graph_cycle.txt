@@ -1,0 +1,4 @@
+# A directed cycle: A -> B -> C -> A
+A: B
+B: C
+C: A
