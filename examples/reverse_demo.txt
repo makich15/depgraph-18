@@ -1,0 +1,7 @@
+# Full repository graph for reverse dependency examples
+A: B C
+B: D
+C: D E
+D: F
+E: F
+F:

@@ -12,8 +12,10 @@ from depgraph.graph import (
     DependencyGraph,
     GraphError,
     build_nuget_graph,
+    build_reverse_test_graph,
     build_test_graph,
     format_graph,
+    format_reverse_graph,
     load_test_graph,
 )
 from depgraph.nuget import NuGetClient, NuGetError
@@ -31,6 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", default="")
     parser.add_argument("--max-depth", type=int, default=0)
     parser.add_argument("--filter", dest="filter_text", default="")
+    parser.add_argument(
+        "--reverse", action="store_true",
+        help="show packages that depend on the selected package",
+    )
     return parser
 
 
@@ -46,22 +52,35 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as error:
         parser.error(str(error))
     print(format_settings(settings))
+    if args.reverse:
+        print("operation=reverse-dependencies")
     try:
-        graph = _create_graph(settings)
+        graph = _create_graph(settings, args.reverse)
     except (GraphError, NuGetError) as error:
         parser.error(str(error))
-    print(format_graph(graph))
+    formatter = format_reverse_graph if args.reverse else format_graph
+    print(formatter(graph))
     return 0
 
 
-def _create_graph(settings: Settings) -> DependencyGraph:
-    """Select test or real NuGet graph construction from the settings."""
+def _create_graph(
+    settings: Settings,
+    reverse: bool = False,
+) -> DependencyGraph:
+    """Select test or real NuGet graph construction from settings."""
     if settings.test_mode:
         graph_data = load_test_graph(settings.repo)
-        return build_test_graph(
+        builder = build_reverse_test_graph if reverse else build_test_graph
+        return builder(
             settings.package, graph_data, settings.max_depth,
             settings.filter_text,
         )
+    if reverse:
+        message = (
+            "--reverse currently requires --test-mode true: "
+            "NuGet V3 does not expose a reverse-dependency index"
+        )
+        raise GraphError(message)
     if settings.version is None:
         raise NuGetError("--version is required in real NuGet mode")
     client = NuGetClient(settings.repo)
