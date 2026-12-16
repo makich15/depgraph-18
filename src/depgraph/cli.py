@@ -2,8 +2,21 @@
 
 import argparse
 
-from depgraph.config import ConfigError, format_settings, make_settings
-from depgraph.nuget import NuGetClient, NuGetError, format_dependencies
+from depgraph.config import (
+    ConfigError,
+    Settings,
+    format_settings,
+    make_settings,
+)
+from depgraph.graph import (
+    DependencyGraph,
+    GraphError,
+    build_nuget_graph,
+    build_test_graph,
+    format_graph,
+    load_test_graph,
+)
+from depgraph.nuget import NuGetClient, NuGetError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse settings, report validation errors, and print configuration."""
+    """Parse settings and display a dependency graph."""
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -33,19 +46,26 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as error:
         parser.error(str(error))
     print(format_settings(settings))
+    try:
+        graph = _create_graph(settings)
+    except (GraphError, NuGetError) as error:
+        parser.error(str(error))
+    print(format_graph(graph))
+    return 0
+
+
+def _create_graph(settings: Settings) -> DependencyGraph:
+    """Select test or real NuGet graph construction from the settings."""
     if settings.test_mode:
-        parser.error(
-            "NuGet lookup requires --test-mode false; "
-            "test graph support is added in stage 3"
+        graph_data = load_test_graph(settings.repo)
+        return build_test_graph(
+            settings.package, graph_data, settings.max_depth,
+            settings.filter_text,
         )
     if settings.version is None:
-        parser.error("--version is required for NuGet dependency lookup")
-    try:
-        client = NuGetClient(settings.repo)
-        dependencies = client.get_direct_dependencies(
-            settings.package, settings.version
-        )
-    except NuGetError as error:
-        parser.error(str(error))
-    print(format_dependencies(dependencies))
-    return 0
+        raise NuGetError("--version is required in real NuGet mode")
+    client = NuGetClient(settings.repo)
+    return build_nuget_graph(
+        settings.package, settings.version, client,
+        settings.max_depth, settings.filter_text,
+    )

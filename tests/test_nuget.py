@@ -11,6 +11,7 @@ from depgraph.nuget import (
     format_dependencies,
     normalize_version,
     parse_manifest,
+    select_version,
 )
 
 
@@ -135,6 +136,62 @@ class TestNuGetClient(TestCase):
         self.assertEqual(
             normalize_version("1.2.3-BETA+meta"), "1.2.3-beta"
         )
+
+
+    @patch("depgraph.nuget.urlopen")
+    def test_reads_available_versions(self, mocked_urlopen):
+        """The client reads version lists from the flat container."""
+        versions = b'{"versions": ["1.0.0", "1.1.0"]}'
+        mocked_urlopen.side_effect = [BytesIO(SERVICE_INDEX), BytesIO(versions)]
+        client = NuGetClient("https://api.example.test/index.json")
+        result = client.get_available_versions("Demo.Core")
+        self.assertEqual(result, ["1.0.0", "1.1.0"])
+        request = mocked_urlopen.call_args_list[1].args[0]
+        self.assertTrue(request.full_url.endswith("/demo.core/index.json"))
+
+    def test_selects_lowest_stable_version_in_interval(self):
+        """The lowest stable version inside a range is selected."""
+        versions = ["1.0.0", "1.5.0", "2.0.0", "2.1.0"]
+        result = select_version(versions, "[1.0.0,2.0.0)")
+        self.assertEqual(result, "1.0.0")
+
+    def test_selects_exact_version(self):
+        """A bracketed single version is treated as an exact constraint."""
+        versions = ["1.0.0", "1.5.0", "2.0.0"]
+        self.assertEqual(select_version(versions, "[1.5.0]"), "1.5.0")
+
+    def test_bare_version_is_minimum_inclusive(self):
+        """A bare NuGet version selects the lowest stable match."""
+        versions = ["1.0.0", "1.5.0", "2.0.0"]
+        self.assertEqual(select_version(versions, "1.0.0"), "1.0.0")
+
+    def test_selects_floating_version_prefix(self):
+        """Floating versions select the highest stable matching prefix."""
+        versions = ["1.2.0", "1.2.4", "1.2.5-beta", "1.3.0"]
+        self.assertEqual(select_version(versions, "1.2.*"), "1.2.4")
+
+    def test_range_can_include_prerelease_versions(self):
+        """Prereleases are considered when a range mentions a prerelease."""
+        versions = ["1.2.0-beta.1", "1.2.0", "1.3.0"]
+        result = select_version(versions, "[1.0.0,2.0.0-0)")
+        self.assertEqual(result, "1.2.0-beta.1")
+
+
+    def test_invalid_parenthesized_exact_range_is_rejected(self):
+        """NuGet exact versions must use square brackets."""
+        with self.assertRaises(NuGetError):
+            select_version(["1.0.0"], "(1.0.0)")
+
+    def test_version_range_without_match_is_error(self):
+        """A range without any available version raises NuGetError."""
+        with self.assertRaises(NuGetError):
+            select_version(["1.0.0"], "[2.0.0,3.0.0)")
+
+    def test_stable_range_ignores_only_prerelease_matches(self):
+        """A prerelease-only stable range is reported as unresolved."""
+        versions = ["1.2.0-beta.1"]
+        with self.assertRaises(NuGetError):
+            select_version(versions, "[1.0.0,2.0.0)")
 
     def test_dependency_model(self):
         """Dependency records expose the three required fields."""
