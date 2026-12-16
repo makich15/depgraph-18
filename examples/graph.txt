@@ -1,0 +1,5 @@
+# Test graph syntax: PACKAGE: DEPENDENCY DEPENDENCY
+A: B C
+B: D
+C: D
+D:
