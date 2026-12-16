@@ -70,7 +70,7 @@ python -m depgraph --package A --repo examples/graph.txt --test-mode true --max-
 Windows PowerShell или CMD:
 
 ```powershell
-.\\run.bat
+./run.bat
 ```
 
 Linux и macOS:
@@ -154,7 +154,7 @@ python -m unittest discover -s tests -v
 Идентификаторы тестовых пакетов должны состоять из заглавных латинских
 букв. Формат строки: `A: B C`; строка `D:` объявляет пакет без зависимостей.
 Пустые строки и комментарии с `#` игнорируются. Примеры находятся в
-`examples/graph.txt` и `examples/graph\_cycle.txt`.
+`examples/graph.txt` и `examples/graph_cycle.txt`.
 
 Пример тестового обхода:
 
@@ -166,7 +166,7 @@ python -m depgraph --package A --repo examples/graph.txt --test-mode true --max-
 Пример обнаружения цикла:
 
 ```powershell
-python -m depgraph --package A --repo examples/graph\_cycle.txt --test-mode true
+python -m depgraph --package A --repo examples/graph_cycle.txt --test-mode true
 ```
 
 В реальном режиме укажите точную версию корневого пакета:
@@ -198,7 +198,7 @@ python -m depgraph --package Newtonsoft.Json `
 рекурсивный DFS, который был реализован на этапе 3. Поддерживаются
 ограничение глубины, фильтр и обнаружение циклов.
 
-Пример тестового репозитория `examples/reverse\_demo.txt`:
+Пример тестового репозитория `examples/reverse_demo.txt`:
 
 ```text
 A: B C
@@ -213,19 +213,19 @@ F:
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m depgraph --package D --repo examples/reverse\_demo.txt --test-mode true --reverse
+python -m depgraph --package D --repo examples/reverse_demo.txt --test-mode true --reverse
 ```
 
 Ограничить поиск одним уровнем:
 
 ```powershell
-python -m depgraph --package D --repo examples/reverse\_demo.txt --test-mode true --reverse --max-depth 1
+python -m depgraph --package D --repo examples/reverse_demo.txt --test-mode true --reverse --max-depth 1
 ```
 
 Исключить пакеты с буквой `A` в имени:
 
 ```powershell
-python -m depgraph --package D --repo examples/reverse\_demo.txt --test-mode true --reverse --filter A
+python -m depgraph --package D --repo examples/reverse_demo.txt --test-mode true --reverse --filter A
 ```
 
 **Ограничение NuGet:** флаг `--reverse` в этой версии доступен для
@@ -250,21 +250,21 @@ https://learn.microsoft.com/en-us/nuget/api/search-query-service-resource
 в UTF-8-файл `.mmd`:
 
 ```powershell
-python -m depgraph --package A --repo examples/visualization\_graph.txt `
+python -m depgraph --package A --repo examples/visualization_graph.txt `
   --test-mode true --mermaid-output build/package-a.mmd
 ```
 
 ### Три демонстрационных пакета
 
-Файл `examples/visualization\_graph.txt` содержит общий тестовый репозиторий.
+Файл `examples/visualization_graph.txt` содержит общий тестовый репозиторий.
 Для демонстрации визуализации используются три разных корневых пакета:
 
 ```powershell
-python -m depgraph --package A --repo examples/visualization\_graph.txt `
+python -m depgraph --package A --repo examples/visualization_graph.txt `
   --test-mode true --mermaid-output build/package-a.mmd
-python -m depgraph --package B --repo examples/visualization\_graph.txt `
+python -m depgraph --package B --repo examples/visualization_graph.txt `
   --test-mode true --mermaid-output build/package-b.mmd
-python -m depgraph --package C --repo examples/visualization\_graph.txt `
+python -m depgraph --package C --repo examples/visualization_graph.txt `
   --test-mode true --mermaid-output build/package-c.mmd
 ```
 
@@ -326,7 +326,7 @@ https://learn.microsoft.com/en-us/nuget/reference/nuspec
 
 
 
-\## Сравнение со штатными средствами NuGet
+## Сравнение со штатными средствами NuGet
 
 
 
@@ -338,11 +338,11 @@ https://learn.microsoft.com/en-us/nuget/reference/nuspec
 
 Проверяемый пакет:
 
-\- Имя: Newtonsoft.Json
+- Имя: Newtonsoft.Json
 
-\- Версия: 13.0.3
+- Версия: 13.0.3
 
-\- Целевая платформа: .NETStandard 1.3
+- Целевая платформа: .NETStandard 1.3
 
 
 
@@ -374,45 +374,38 @@ dotnet nuget why comparison/NewtonsoftJsonComparison.csproj System.Runtime.Seria
 
 
 
-\- Newtonsoft.Json -> Microsoft.CSharp (4.3.0)
+- Newtonsoft.Json -> Microsoft.CSharp (4.3.0)
 
-\- Newtonsoft.Json -> System.Runtime.Serialization.Formatters (4.3.0)
+- Newtonsoft.Json -> System.Runtime.Serialization.Formatters (4.3.0)
 
 
 
-\### Объяснение возможных расхождений
+### Объяснение возможных расхождений
 
 
 
 Разработанный инструмент анализирует группы зависимостей
-
 из NuGet-метаданных для разных целевых платформ.
 
 
 
 Штатный NuGet выполняет восстановление зависимостей
-
 для конкретной целевой платформы и разрешает версии
-
 с учетом её совместимости.
 
 
 
 Поэтому количество пакетов и связей в графах может
-
 отличаться.
 
 
 
 Кроме того, NuGet может автоматически добавлять
-
 пакеты, необходимые целевой платформе.
 
 
 
 Таким образом, различия в результатах связаны
-
 с особенностями выбора целевой платформы и
-
 разрешения зависимостей.
 
