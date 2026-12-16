@@ -194,6 +194,33 @@ def build_test_graph(
     )
 
 
+def build_reverse_test_graph(
+    root: str,
+    graph_data: dict[str, list[str]],
+    max_depth: int = 0,
+    filter_text: str | None = None,
+) -> DependencyGraph:
+    """Build reverse dependencies from a complete test repository graph."""
+    if root not in graph_data:
+        raise GraphError(f"root package is not present in test graph: {root}")
+    reverse_data = _invert_graph(graph_data)
+    return build_graph(
+        root, lambda package: reverse_data.get(package, []),
+        max_depth, filter_text,
+    )
+
+
+def _invert_graph(
+    graph_data: dict[str, list[str]],
+) -> dict[str, list[str]]:
+    """Reverse every directed edge in the supplied repository graph."""
+    reverse_data = {name: [] for name in graph_data}
+    for package, dependencies in graph_data.items():
+        for dependency in dependencies:
+            reverse_data.setdefault(dependency, []).append(package)
+    return reverse_data
+
+
 def build_nuget_graph(
     root: str,
     version: str,
@@ -254,8 +281,18 @@ def _unique_names(names: list[str]) -> list[str]:
 
 
 def format_graph(graph: DependencyGraph) -> str:
-    """Format the directed graph and any detected cycles for the CLI."""
-    lines = [f"Dependency graph for {graph.root}:"]
+    """Format the ordinary dependency graph for the CLI."""
+    return _format_graph(graph, "Dependency graph")
+
+
+def format_reverse_graph(graph: DependencyGraph) -> str:
+    """Format the reverse dependency graph for the CLI."""
+    return _format_graph(graph, "Reverse dependency graph")
+
+
+def _format_graph(graph: DependencyGraph, title: str) -> str:
+    """Format graph nodes, edges, counts, and detected cycles."""
+    lines = [f"{title} for {graph.root}:"]
     for package, dependencies in graph.adjacency.items():
         lines.append(f"{package}:")
         if dependencies:
