@@ -3,6 +3,7 @@
 import argparse
 
 from depgraph.config import ConfigError, format_settings, make_settings
+from depgraph.nuget import NuGetClient, NuGetError, format_dependencies
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,4 +33,19 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as error:
         parser.error(str(error))
     print(format_settings(settings))
+    if settings.test_mode:
+        parser.error(
+            "NuGet lookup requires --test-mode false; "
+            "test graph support is added in stage 3"
+        )
+    if settings.version is None:
+        parser.error("--version is required for NuGet dependency lookup")
+    try:
+        client = NuGetClient(settings.repo)
+        dependencies = client.get_direct_dependencies(
+            settings.package, settings.version
+        )
+    except NuGetError as error:
+        parser.error(str(error))
+    print(format_dependencies(dependencies))
     return 0

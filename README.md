@@ -30,7 +30,7 @@
 | `--package` | Имя анализируемого пакета. |
 | `--repo` | URL NuGet V3 или путь к тестовому файлу. |
 | `--test-mode` | `true` для тестового файла, иначе `false`. |
-| `--version` | Версия пакета; в реальном режиме может быть опущена. |
+| `--version` | Версия пакета; обязательна в реальном режиме NuGet. |
 | `--max-depth` | Максимальная глубина; `0` означает без ограничения. |
 | `--filter` | Подстрока, по которой исключаются пакеты. |
 
@@ -43,7 +43,8 @@
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m depgraph --package Example --repo https://api.nuget.org/v3/index.json
+python -m depgraph --package Newtonsoft.Json --repo https://api.nuget.org/v3/index.json `
+  --test-mode false --version 13.0.3 --max-depth 2
 ```
 
 Тестовый режим (пример файла будет добавлен на этапе 3):
@@ -87,4 +88,39 @@ python -m unittest discover -s tests -v
 ├── run.sh
 ├── src/depgraph/
 └── tests/
+```
+
+## Этап 2. Получение прямых зависимостей NuGet
+
+На втором этапе приложение получает манифест `.nuspec` выбранной версии
+пакета через NuGet V3. Используется только стандартная библиотека Python:
+`urllib`, `json` и `xml.etree.ElementTree`. Менеджеры пакетов и сторонние
+Python-библиотеки для извлечения зависимостей не используются.
+
+В реальном режиме версия обязательна. Пример для Newtonsoft.Json:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m depgraph --package Newtonsoft.Json `
+  --repo https://api.nuget.org/v3/index.json `
+  --test-mode false --version 13.0.3 --max-depth 3 --filter Test
+```
+
+Приложение загружает service index NuGet V3, находит ресурс
+`PackageBaseAddress/3.0.0`, скачивает манифест выбранной версии и выводит
+прямые зависимости. Для зависимостей, сгруппированных по целевым платформам,
+выводится имя `targetFramework` каждой группы. Поэтому зависимости разных
+групп могут присутствовать в общем выводе одновременно.
+
+Сетевые запросы выполняются стандартным HTTP-клиентом Python с тайм-аутом.
+Ошибки HTTP, недоступность источника, неверный JSON и некорректный XML
+преобразуются в понятные сообщения CLI.
+
+Тесты этапа 2 не обращаются к сети: ответы NuGet эмулируются в модульных
+тестах, поэтому набор тестов воспроизводим и не зависит от доступности
+nuget.org.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -v
 ```
