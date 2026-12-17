@@ -1,0 +1,8 @@
+# Shared test repository used to demonstrate three package roots.
+A: B C
+B: D E
+C: E F
+D: G
+E: G
+F: G
+G:

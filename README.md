@@ -8,7 +8,7 @@
 Проект предназначен для получения и анализа графа зависимостей
 пакетов NuGet. Программа получает метаданные через NuGet V3, строит
 граф зависимостей и поддерживает тестовый граф из текстового файла.
-Текущая версия реализует этапы 1–3.
+Текущая версия реализует все пять этапов.
 
 ## Этапы разработки
 
@@ -20,20 +20,22 @@
 
 ## Требования
 
-- Python 3.10 или новее.
-- Внешние Python-пакеты не требуются.
-- Для реального режима нужен доступ к выбранному NuGet-источнику.
+* Python 3.10 или новее.
+* Внешние Python-пакеты не требуются.
+* Для реального режима нужен доступ к выбранному NuGet-источнику.
 
 ## Параметры командной строки
 
-| Параметр | Назначение |
-|---|---|
-| `--package` | Имя анализируемого пакета. |
-| `--repo` | URL NuGet V3 или путь к тестовому файлу. |
-| `--test-mode` | `true` для тестового файла, иначе `false`. |
-| `--version` | Версия пакета; обязательна в реальном режиме NuGet. |
-| `--max-depth` | Максимальная глубина; `0` означает без ограничения. |
-| `--filter` | Подстрока, по которой исключаются пакеты. |
+|Параметр|Назначение|
+|-|-|
+|`--package`|Имя анализируемого пакета.|
+|`--repo`|URL NuGet V3 или путь к тестовому файлу.|
+|`--test-mode`|`true` для тестового файла, иначе `false`.|
+|`--version`|Версия пакета; обязательна в реальном режиме NuGet.|
+|`--max-depth`|Максимальная глубина; `0` означает без ограничения.|
+|`--filter`|Подстрока, по которой исключаются пакеты.|
+|`--reverse`|Построить обратный граф (доступно в тестовом режиме).|
+|`--mermaid-output`|Сохранить Mermaid-диаграмму в указанный `.mmd` файл.|
 
 В тестовом режиме `--repo` должен указывать на существующий файл.
 В реальном режиме параметр `--repo` должен быть HTTP(S)-URL.
@@ -85,6 +87,27 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
+
+## Основные функции программы
+
+- `depgraph.cli.build_parser()` создаёт CLI-парсер, а `depgraph.cli.main()`
+  запускает обработку параметров и вывод результата.
+- `depgraph.config.parse_bool()` и функции `validate_*()` проверяют
+  настройки; `make_settings()` создаёт объект `Settings`,
+  `format_settings()` печатает параметры в формате ключ-значение.
+- `NuGetClient.get_direct_dependencies()` получает прямые зависимости
+  выбранной версии; `get_available_versions()` и `resolve_version()`
+  используются при обходе транзитивных зависимостей.
+  `parse_manifest()` разбирает `.nuspec`, `select_version()` и
+  `normalize_version()` обрабатывают версии и диапазоны.
+- `parse_test_graph()` и `load_test_graph()` читают тестовый граф.
+  `build_graph()` строит граф рекурсивным DFS; `build_test_graph()` и
+  `build_nuget_graph()` задают источники зависимостей.
+  `build_reverse_test_graph()` строит обратный граф.
+  `format_graph()` и `format_reverse_graph()` готовят текстовый вывод.
+- `format_mermaid()` создаёт диаграмму Mermaid, а `save_mermaid()`
+  записывает её в UTF-8-файл.
+
 ## Структура
 
 ```text
@@ -94,7 +117,9 @@ python -m unittest discover -s tests -v
 ├── run.bat
 ├── run.sh
 ├── src/depgraph/
-└── tests/
+├── tests/
+├── examples/
+└── comparison/
 ```
 
 ## Этап 2. Получение прямых зависимостей NuGet
@@ -109,8 +134,8 @@ Python-библиотеки для извлечения зависимостей
 ```powershell
 $env:PYTHONPATH = "src"
 python -m depgraph --package Newtonsoft.Json `
-  --repo https://api.nuget.org/v3/index.json `
-  --test-mode false --version 13.0.3 --max-depth 3 --filter Test
+  --repo https://api.nuget.org/v3/index.json --test-mode false `
+  --version 13.0.3 --max-depth 3 --filter Test
 ```
 
 Приложение загружает service index NuGet V3, находит ресурс
@@ -172,7 +197,7 @@ python -m depgraph --package A --repo examples/graph_cycle.txt --test-mode true
 ```powershell
 python -m depgraph --package Newtonsoft.Json `
   --repo https://api.nuget.org/v3/index.json --test-mode false `
-  --version 13.0.3 --max-depth 3
+  --version 13.0.3 --max-depth 2
 ```
 
 Зависимости разных `targetFramework` объединяются в один граф, поскольку
@@ -185,6 +210,7 @@ python -m depgraph --package Newtonsoft.Json `
 
 Все тесты запускаются командой `run.bat` в Windows или `run.sh` в Linux.
 Тесты обхода используют локальные графы и не требуют сетевого доступа.
+
 
 
 ## Этап 4. Обратные зависимости
@@ -232,5 +258,95 @@ python -m depgraph --package D --repo examples/reverse_demo.txt --test-mode true
 неполный или предположительный список обратных зависимостей для
 реального NuGet-источника.
 
-Официальное описание NuGet Search API: \
+Официальное описание NuGet Search API:   
 https://learn.microsoft.com/en-us/nuget/api/search-query-service-resource
+
+## Этап 5. Визуализация Mermaid
+
+Пятый этап добавляет генерацию текстовой диаграммы Mermaid. После построения
+обычного или обратного графа CLI печатает блок `Mermaid diagram` с описанием
+`flowchart TD`. Узлам назначаются безопасные технические идентификаторы,
+а в подписи сохраняются реальные ID NuGet-пакетов. Общие зависимости
+объявляются один раз, а циклические связи выводятся как обычные рёбра.
+
+Необязательный параметр `--mermaid-output` сохраняет то же описание
+в UTF-8-файл `.mmd`:
+
+```powershell
+python -m depgraph --package A --repo examples/visualization_graph.txt `
+  --test-mode true --mermaid-output build/package-a.mmd
+```
+
+### Три демонстрационных пакета
+
+Файл `examples/visualization_graph.txt` содержит общий тестовый репозиторий.
+Для демонстрации визуализации используются три разных корневых пакета:
+
+```powershell
+python -m depgraph --package A --repo examples/visualization_graph.txt `
+  --test-mode true --mermaid-output build/package-a.mmd
+python -m depgraph --package B --repo examples/visualization_graph.txt `
+  --test-mode true --mermaid-output build/package-b.mmd
+python -m depgraph --package C --repo examples/visualization_graph.txt `
+  --test-mode true --mermaid-output build/package-c.mmd
+```
+
+Сохранённые демонстрационные диаграммы находятся в каталоге
+`examples/mermaid/`: `package-a.mmd`, `package-b.mmd` и `package-c.mmd`.
+В `examples/mermaid/README.md` те же три диаграммы показаны в Mermaid-блоках,
+которые GitHub отображает как схемы. Файлы `.mmd` можно открыть в редакторе Mermaid.
+
+### Сравнение со штатными средствами NuGet
+
+Для проверки добавлен контрольный проект
+`comparison/NewtonsoftJsonComparison.csproj` с пакетом
+`Newtonsoft.Json` версии `13.0.3`. Целевая платформа проекта —
+`.NETStandard 1.3`: она позволяет увидеть группу зависимостей пакета,
+характерную для этой платформы. SDK может предупредить, что старые версии
+.NET Standard не рекомендуются для новых приложений; здесь платформа выбрана
+именно для демонстрации соответствующей группы метаданных.
+
+Команды для сравнения:
+
+```powershell
+dotnet restore comparison/NewtonsoftJsonComparison.csproj
+dotnet package list --project comparison/NewtonsoftJsonComparison.csproj `
+  --include-transitive
+dotnet nuget why comparison/NewtonsoftJsonComparison.csproj Microsoft.CSharp `
+  --framework netstandard1.3
+dotnet nuget why comparison/NewtonsoftJsonComparison.csproj `
+  System.Runtime.Serialization.Formatters --framework netstandard1.3
+```
+
+В контрольном запуске NuGet показал прямую ссылку на
+`Newtonsoft.Json 13.0.3` и автоматически добавленную `NETStandard.Library`.
+Команды `dotnet nuget why` подтвердили цепочки:
+
+- `Newtonsoft.Json 13.0.3` → `Microsoft.CSharp 4.3.0`;
+- `Newtonsoft.Json 13.0.3` → `System.Runtime.Serialization.Formatters 4.3.0`.
+
+Полного совпадения со всем графом DepGraph ожидать нельзя:
+
+1. DepGraph объединяет группы зависимостей разных `targetFramework`, потому
+   что вариант 18 не предусматривает параметр выбора целевой платформы.
+   NuGet Restore разрешает зависимости для конкретной платформы проекта.
+2. NuGet Restore согласует ограничения версий и выбирает разрешённые версии.
+   Учебный обход DepGraph использует собственное упрощённое разрешение версий
+   и выбирает версию при первом обнаружении пакета.
+3. `dotnet package list` показывает плоский список разрешённых пакетов,
+   а DepGraph строит направленные рёбра «пакет → зависимость».
+   Команда `dotnet nuget why` дополнительно показывает отдельные цепочки.
+
+Сравнение выполняется при установленном .NET SDK и доступном NuGet.
+Основная Python-программа не использует .NET SDK или сторонние Python-библиотеки
+для получения метаданных: NuGet V3 запрашивается стандартной библиотекой
+`urllib`, а манифест `.nuspec` разбирается через `xml.etree.ElementTree`.
+
+Документация Microsoft:
+
+- NuGet dependency resolution:
+  https://learn.microsoft.com/en-us/nuget/concepts/dependency-resolution
+- `dotnet package list`:
+  https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-package-list
+- NuGet dependency groups and target frameworks:
+  https://learn.microsoft.com/en-us/nuget/reference/nuspec
