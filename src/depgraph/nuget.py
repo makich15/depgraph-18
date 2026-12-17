@@ -6,7 +6,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urljoin
 from urllib.request import Request, urlopen
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as element_tree
 
 
 HTTP_TIMEOUT = 60
@@ -301,8 +301,8 @@ def _prerelease_key(value: str) -> tuple:
 def parse_manifest(manifest_data: bytes) -> list[Dependency]:
     """Parse direct dependencies and preserve their framework groups."""
     try:
-        root = ET.fromstring(manifest_data)
-    except ET.ParseError as error:
+        root = element_tree.fromstring(manifest_data)
+    except element_tree.ParseError as error:
         raise NuGetError("package manifest is not valid XML") from error
     metadata = _find_child(root, "metadata")
     dependencies = _find_child(metadata, "dependencies")
@@ -321,7 +321,9 @@ def parse_manifest(manifest_data: bytes) -> list[Dependency]:
     return _unique_dependencies(result)
 
 
-def _find_child(parent: ET.Element | None, name: str) -> ET.Element | None:
+def _find_child(
+    parent: element_tree.Element | None, name: str
+) -> element_tree.Element | None:
     """Find a direct child by its XML local name."""
     if parent is None:
         return None
@@ -336,7 +338,7 @@ def _local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def _make_dependency(node: ET.Element, framework: str) -> Dependency:
+def _make_dependency(node: element_tree.Element, framework: str) -> Dependency:
     """Convert one nuspec dependency element to a model object."""
     package_id = node.attrib.get("id", "").strip()
     if not package_id:
