@@ -70,7 +70,7 @@ python -m depgraph --package A --repo examples/graph.txt --test-mode true --max-
 Windows PowerShell или CMD:
 
 ```powershell
-./run.bat
+.\run.bat
 ```
 
 Linux и macOS:
@@ -364,7 +364,8 @@ dotnet nuget why comparison/NewtonsoftJsonComparison.csproj Microsoft.CSharp --f
 
 
 
-dotnet nuget why comparison/NewtonsoftJsonComparison.csproj System.Runtime.Serialization.Formatters --framework netstandard1.3
+dotnet nuget why comparison/NewtonsoftJsonComparison.csproj `
+  System.Runtime.Serialization.Formatters --framework netstandard1.3
 
 ```
 

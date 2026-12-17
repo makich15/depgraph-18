@@ -11,6 +11,7 @@ VERSION_PATTERN = re.compile(r"^[0-9]+(?:\.[0-9A-Za-z+-]+)*$")
 HTTP_SCHEMES = {"http", "https"}
 TRUE_VALUES = {"true", "1", "on", "yes"}
 FALSE_VALUES = {"false", "0", "off", "no"}
+MINIMUM_DEPTH = 0
 
 
 class ConfigError(ValueError):
@@ -74,7 +75,7 @@ def validate_version(value: str) -> str | None:
 
 def validate_depth(value: int) -> int:
     """Ensure that maximum dependency depth is not negative."""
-    if value < 0:
+    if value < MINIMUM_DEPTH:
         raise ConfigError("--max-depth cannot be negative")
     return value
 
