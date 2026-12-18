@@ -31,7 +31,7 @@
 |`--package`|Имя анализируемого пакета.|
 |`--repo`|URL NuGet V3 или путь к тестовому файлу.|
 |`--test-mode`|`true` для тестового файла, иначе `false`.|
-|`--version`|Версия пакета; в реальном режиме может быть опущена.|
+|`--version`|Версия пакета; В реальном режиме NuGet параметр обязателен. В тестовом режиме может быть опущен.|
 |`--max-depth`|Максимальная глубина; `0` означает без ограничения.|
 |`--filter`|Подстрока, по которой исключаются пакеты.|
 |`--reverse`|Построить обратный граф (доступно в тестовом режиме).|
@@ -46,7 +46,7 @@
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m depgraph --package Example --repo https://api.nuget.org/v3/index.json
+python -m depgraph --package Newtonsoft.Json --repo https://api.nuget.org/v3/index.json --test-mode false --version 13.0.3 --max-depth 2
 ```
 
 Тестовый режим с локальным графом:
